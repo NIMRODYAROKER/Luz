@@ -883,7 +883,7 @@ function renderByDay(el) {
   };
   let html = '';
   if (weekly.length) html += `<div class="dayblk"><div class="dayhd"><b>במהלך השבוע</b><span>אתה בוחר באילו ימים</span></div>` +
-    weekly.map(t => swWrap(t.id, `<button class="drow" data-id="${t.id}"><span class="tm no">${t.kind === 'dont' ? 'עד ' + t.per_week : t.per_week === 1 ? 'פעם' : t.per_week + ' פעמים'}</span><span class="t">${esc(t.title)}<small>${freqLabel(t)}${t.by_min != null ? ' · עד ' + hm(t.by_min) : ''}</small></span><span class="tag ${t.kind === 'dont' ? 'red' : ''}">${t.kind === 'dont' ? 'לא לעשות' : 'לעשות'}</span></button>`)).join('') + '</div>';
+    weekly.map(t => swWrap(t.id, `<button class="drow" data-id="${t.id}"><span class="tm no">${t.kind === 'dont' ? 'עד ' + t.per_week : t.per_week === 1 ? 'פעם' : t.per_week + ' פעמים'}</span><span class="t">${esc(t.title)}<small>${freqLabel(t)}${t.by_min != null ? ' · עד ' + hm(t.by_min) : ''}</small></span><span class="tag ${t.kind === 'dont' ? 'red' : ''}">${t.kind === 'dont' ? 'מוגבלות' : 'לעשות'}</span></button>`)).join('') + '</div>';
   for (let i = 0; i < 7; i++) {
     const x = new Date(today + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + i);
     const d = x.toISOString().slice(0, 10), dow = x.getUTCDay();
