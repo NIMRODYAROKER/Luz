@@ -747,7 +747,8 @@ function renderToday() {
   const openFirst = [...dos].sort((a, b) => (taskState(a) === 'done') - (taskState(b) === 'done'));
   el.innerHTML = (dos.length ? `<div class="sec">לעשות</div><div class="list">${openFirst.map(row).join('')}</div>` : '') +
     (free.length ? `<div class="sec">השבוע (לא חובה היום)</div><div class="list">${free.map(row).join('')}</div>` : '') +
-    (donts.length ? `<div class="sec">לא לעשות</div><div class="list">${donts.map(row).join('')}</div>` : '');
+    (donts.some(t => !t.per_week) ? `<div class="sec">לא לעשות</div><div class="list">${donts.filter(t => !t.per_week).map(row).join('')}</div>` : '') +
+    (donts.some(t => t.per_week) ? `<div class="sec">מוגבלות</div><div class="list">${donts.filter(t => t.per_week).map(row).join('')}</div>` : '');
   el.querySelectorAll('.task').forEach(b => b.onclick = (e) => {
     if (e.target.closest('.more')) return infoSheet(S.today.tasks.find(x => x.id === b.dataset.id));
     toggle(b.dataset.id);
