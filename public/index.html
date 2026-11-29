@@ -964,9 +964,11 @@ function editFixed(i) {
 }
 function editTask(t) {
   // אשף ב-3 מסכים: 1 סוג (קבועה / חד פעמית + לא לעשות), 2 שם ופירוט, 3 מתי
-  const f = { title: t?.title || '', kind: t?.kind || 'do', days: t ? (t.per_week || t.on_day ? '' : t.days) : '', n: t?.per_week || 3, hasBy: true, dates: [t?.on_day || todayStr()],
-    type: t ? (t.on_day ? 'once' : 'fixed') : null, mode: t?.per_week ? 'week' : 'days', step: 1 };
-  const sync = () => { f.once = f.type === 'once'; f.fixed = !t && f.type === 'fixed' && f.mode === 'folder'; f.week = f.type === 'fixed' && f.mode === 'week'; };
+  // "מוגבל בשבוע" נבחר תחת "לעשות" אבל נשמר כמו קודם (לא לעשות + מכסה שבועית), כך שמשימות קיימות לא משתנות
+  const lim0 = t?.kind === 'dont' && !!t?.per_week;
+  const f = { title: t?.title || '', kind: lim0 ? 'do' : t?.kind || 'do', days: t ? (t.per_week || t.on_day ? '' : t.days) : '', n: t?.per_week || 3, hasBy: true, dates: [t?.on_day || todayStr()],
+    type: t ? (t.on_day ? 'once' : 'fixed') : null, mode: lim0 ? 'limit' : t?.per_week ? 'week' : 'days', step: 1 };
+  const sync = () => { f.once = f.type === 'once'; f.fixed = !t && f.type === 'fixed' && f.mode === 'folder'; f.lim = f.type === 'fixed' && f.mode === 'limit'; f.week = f.type === 'fixed' && (f.mode === 'week' || f.mode === 'limit'); };
   sync();
   const plusDay = (n) => { const d = new Date(todayStr() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   openSheet(`<div class="tform wiz" id="wiz">
@@ -989,7 +991,8 @@ function editTask(t) {
       <div class="wq">מתי?</div>
       <div class="field" id="fModeWrap"><div class="mopts" id="fMode">
         <button data-m="days"><span><b>ימים קבועים</b><small>באותם ימים בכל שבוע</small></span></button>
-        <button data-m="week"><span><b id="fWeekLbl"></b><small id="fWeekSub"></small></span></button>
+        <button data-m="week"><span><b>כמה בשבוע</b><small>מספר פעמים, אתה בוחר באילו ימים</small></span></button>
+        <button data-m="limit"><span><b>מוגבל בשבוע</b><small>עד מספר פעמים בשבוע, לוחצים כל פעם שעשית</small></span></button>
         ${t ? '' : `<button data-m="folder"><span><b>בתיקייה</b><small>נשמרת בתיקייה, ומוסיפים אותה לימים שבוחרים</small></span></button>`}
       </div></div>
       <div class="field wsub" id="fDaysWrap"><span>באילו ימים</span><div class="days" id="fDays">${DAYS.map((d, i) => `<button data-d="${i}">${d}</button>`).join('')}</div>
@@ -1008,8 +1011,8 @@ function editTask(t) {
     ${t ? '<button class="btn danger" style="margin-top:10px" id="fDel">מחיקת המשימה</button>' : ''}</div>`);
   const draw = () => {
     sync();
-    const wk = f.week, dont = f.kind === 'dont', once = f.once, last = f.step === 3;
-    if (!dont && f.n > 6) f.n = 6;
+    const wk = f.week, dont = f.kind === 'dont', lim = f.lim, once = f.once, last = f.step === 3;
+    if (!lim && f.n > 6) f.n = 6;
     $('#wiz').classList.toggle('dont', dont); $('#wiz').classList.toggle('last', last);
     document.querySelectorAll('.wstep').forEach(s => s.classList.toggle('on', +s.dataset.s === f.step));
     document.querySelectorAll('.wbar button').forEach(b => { const n = +b.dataset.go; b.classList.toggle('done', n < f.step); b.classList.toggle('cur', n === f.step); });
@@ -1022,11 +1025,10 @@ function editTask(t) {
     $('#fDont').classList.toggle('on', dont);
     $('#fDontSub').textContent = dont ? 'משהו שאני נמנע ממנו' : 'כבוי: משימה שצריך לעשות';
     // מסך 3
-    $('#fWeekLbl').textContent = dont ? 'מוגבל בשבוע' : 'כמה בשבוע';
-    $('#fWeekSub').textContent = dont ? 'עד מספר פעמים בשבוע' : 'מספר פעמים, אתה בוחר באילו ימים';
-    $('#fNLbl').textContent = dont ? 'מקסימום פעמים בשבוע (תלחץ כל פעם שעשית)' : 'כמה פעמים בשבוע';
+    document.querySelectorAll('#fMode button[data-m="week"],#fMode button[data-m="limit"]').forEach(b => b.classList.toggle('hidden', dont));
+    $('#fNLbl').textContent = lim ? 'מקסימום פעמים בשבוע (תלחץ כל פעם שעשית)' : 'כמה פעמים בשבוע';
     $('#fByLbl').textContent = f.fixed ? 'שעה קבועה' : dont ? 'עד איזו שעה (אחריה זה הצלחה)' : 'עד איזו שעה';
-    const maxN = dont ? 7 : 6;
+    const maxN = lim ? 7 : 6;
     $('#fNNum').textContent = f.n; $('#fNPlus').disabled = f.n >= maxN; $('#fNMinus').disabled = f.n <= 1;
     document.querySelectorAll('#fMode button').forEach(b => b.classList.toggle('on', b.dataset.m === f.mode));
     document.querySelectorAll('#fDays button').forEach(b => b.classList.toggle('on', f.days.includes(b.dataset.d)));
@@ -1040,7 +1042,7 @@ function editTask(t) {
     $('#fDatePick').classList.toggle('on', other.length > 0); $('#fDateLbl').textContent = other.length ? 'עוד תאריך' : 'תאריך אחר';
     $('#fDateSel').innerHTML = f.dates.length > 1 || other.length ? f.dates.map(d => `<button data-rd="${d}">${dateLabel(d)}${icon('x')}</button>`).join('') : '';
     document.querySelectorAll('#fDateSel button').forEach(b => b.onclick = () => { dDef = false; f.dates = f.dates.filter(d => d !== b.dataset.rd); draw(); });
-    const noBy = dont && wk, tm = noBy ? null : parseTime($('#fBy').value), ad = t ? getAdded(t.id) : {};
+    const noBy = lim, tm = noBy ? null : parseTime($('#fBy').value), ad = t ? getAdded(t.id) : {};
     $('#fByWrap').classList.toggle('hidden', noBy);
     $('#fAlarm').classList.toggle('hidden', noBy || f.fixed || ad.alarm === tm); $('#fAlarm').classList.toggle('on', !!f.alarm);
     $('#fCal').classList.toggle('hidden', !once || f.dates.length !== 1 || ad.cal === calSig(f.dates[0], tm)); $('#fCal').classList.toggle('on', !!f.cal);
@@ -1062,7 +1064,7 @@ function editTask(t) {
     const first = !f.type; f.type = b.dataset.t; err(); draw();
     if (first || !t) setTimeout(() => { if (f.step === 1) go(2); }, 320);
   });
-  $('#fDont').onclick = () => { f.kind = f.kind === 'dont' ? 'do' : 'dont'; draw(); };
+  $('#fDont').onclick = () => { f.kind = f.kind === 'dont' ? 'do' : 'dont'; if (f.kind === 'dont' && (f.mode === 'week' || f.mode === 'limit')) f.mode = 'days'; draw(); };
   $('#fTitle').oninput = () => err();
   $('#fTitle').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#fTitle').blur(); go(3); } };
   // אפקט גל בלחיצה
@@ -1073,7 +1075,7 @@ function editTask(t) {
     b.appendChild(el); setTimeout(() => el.remove(), 700);
   });
   document.querySelectorAll('#fMode button').forEach(b => b.onclick = () => { f.mode = b.dataset.m; err(); draw(); });
-  $('#fNPlus').onclick = () => { f.n = Math.min(f.n + 1, f.kind === 'dont' ? 7 : 6); draw(); };
+  $('#fNPlus').onclick = () => { f.n = Math.min(f.n + 1, f.lim ? 7 : 6); draw(); };
   $('#fNMinus').onclick = () => { f.n = Math.max(f.n - 1, 1); draw(); };
   // היום מסומן רק כברירת מחדל – הבחירה הראשונה של המשתמש מחליפה אותו ולא מתווספת אליו
   let dDef = true;
@@ -1127,14 +1129,14 @@ function editTask(t) {
     }
     const once = f.once, wk = f.week && !once;
     if (f.type === 'fixed' && f.mode === 'days' && !f.days) return $('#fErr').textContent = 'בחר לפחות יום אחד';
-    const by = f.kind === 'dont' && wk ? null : parseTime($('#fBy').value);
-    if (by === null && !(f.kind === 'dont' && wk)) return $('#fErr').textContent = 'בחר שעה';
+    const by = f.lim ? null : parseTime($('#fBy').value);
+    if (by === null && !f.lim) return $('#fErr').textContent = 'בחר שעה';
     if (Number.isNaN(by)) return $('#fErr').textContent = 'השעה לא תקינה. כתוב למשל 14:30';
     const dates = once ? [...f.dates].sort() : [null], on_day = dates[0];
     if (once && !on_day) return $('#fErr').textContent = 'בחר תאריך';
     if (dates.length > 30) return $('#fErr').textContent = 'אפשר עד 30 תאריכים בפעם אחת';
     if (wait.some(w => w.up)) return $('#fErr').textContent = 'חכה שהתמונות יסיימו לעלות';
-    const body = { title: $('#fTitle').value, kind: f.kind, days: wk ? '0123456' : f.days, per_week: wk ? f.n : null, by_min: by, on_day, note: $('#fNote').value };
+    const body = { title: $('#fTitle').value, kind: f.lim ? 'dont' : f.kind, days: wk ? '0123456' : f.days, per_week: wk ? f.n : null, by_min: by, on_day, note: $('#fNote').value };
     $('#fSave').disabled = true;
     try {
       S = await api(t ? '/tasks/' + t.id : '/tasks', { method: t ? 'PUT' : 'POST', body });
