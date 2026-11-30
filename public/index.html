@@ -992,7 +992,7 @@ function editTask(t) {
       <div class="wq">מתי?</div>
       <div class="field" id="fModeWrap"><div class="mopts" id="fMode">
         <button data-m="days"><span><b>ימים קבועים</b><small>באותם ימים בכל שבוע</small></span></button>
-        <button data-m="week"><span><b>כמה בשבוע</b><small>מספר פעמים, אתה בוחר באילו ימים</small></span></button>
+        ${f.mode === 'week' ? `<button data-m="week"><span><b>כמה בשבוע</b><small>מספר פעמים, אתה בוחר באילו ימים</small></span></button>` : ''}
         <button data-m="limit"><span><b>מוגבל בשבוע</b><small>עד מספר פעמים בשבוע, לוחצים כל פעם שעשית</small></span></button>
         ${t ? '' : `<button data-m="folder"><span><b>בתיקייה</b><small>נשמרת בתיקייה, ומוסיפים אותה לימים שבוחרים</small></span></button>`}
       </div></div>
